@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
+    />
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="./css/site.css" />
+    <style>
+      .charts-container{ display:grid; grid-template-columns: repeat(2, 1fr); gap:20px; align-items:start; }
+.charts-container h3{ grid-column:1/-1; margin:0 0 6px 0; }
+.chart-box{ background:var(--card-bg); padding:14px; border-radius:var(--card-radius); box-shadow:0 6px 18px rgba(12,20,40,0.06); }
+.chart-box canvas{ width:100% !important; height:320px !important; display:block; }
+      @media (max-width: 768px) {
+        .sidebar {
+          transform: translateX(-100%);
+          position: fixed;
+          z-index: 1000;
+          height: 100%;
+          transition: transform 0.3s ease-in-out;
+        }
+        .sidebar.active {
+          transform: translateX(0);
+        }
+        .content {
+          margin-left: 0 !important;
+        }
+        .toggle {
+          display: block !important;
+        }
+      }
+      .toggle {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="toggle">
+        <a id="toggle-nav"><i class="fa fa-navicon cog"></i></a>
+      </div>
+    </div>
+    <div class="container">
+      <div class="sidebar" id="sidebar">
+        <a href="dashboard.html"><i class="fa fa-home"></i> Dashboard</a>
+        <a href="form.html"><i class="fa fa-shopping-cart"></i> Forms</a>
+        <a href="tables.html"><i class="fa fa-shopping-bag"></i> Tables</a>
+      </div>
+      <div class="content">
+        <div class="summary-container">
+          <div class="summary">
+            <div class="summary-icon"><i class="fa fa-users"></i></div>
+            <div class="summary-content">
+              <div class="summary-heading">Users</div>
+              <div><h2 id="users-count">0</h2></div>
+            </div>
+          </div>
+          <div class="summary">
+            <div class="summary-icon"><i class="fa fa-signal"></i></div>
+            <div class="summary-content">
+              <div class="summary-heading">Products</div>
+              <div><h2 id="products-count">0</h2></div>
+            </div>
+          </div>
+          <div class="summary">
+            <div class="summary-icon"><i class="fa fa-shopping-cart"></i></div>
+            <div class="summary-content">
+              <div class="summary-heading">Sales</div>
+              <div><h2 id="sales-count">0</h2></div>
+            </div>
+          </div>
+          <div class="summary">
+            <div class="summary-icon"><i class="fa fa-line-chart"></i></div>
+            <div class="summary-content">
+              <div class="summary-heading">Profit</div>
+              <div><h2 id="profit-count">0</h2></div>
+            </div>
+          </div>
+        </div>
+        <div class="charts-container">
+          <h3>Dashboard Analytics</h3>
+          <div class="chart-box">
+            <canvas id="scatterChart"></canvas>
+          </div>
+          <div class="chart-box">
+            <canvas id="lineChart"></canvas>
+          </div>
+          <div class="chart-box">
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div class="chart-box">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+  $(document).ready(function () {
+    
+    $("#toggle-nav").click(function () {
+      $("#sidebar").toggleClass("active");
+    });
+
+  
+    fetch("http://localhost:3000/statistics")
+      .then((res) => res.json())
+      .then((data) => {
+        $("#users-count").text(data.users);
+        $("#products-count").text(data.products);
+        $("#sales-count").text(data.sales);
+        $("#profit-count").text(data.profit);
+      })
+      .catch((err) => {
+        console.error("Error fetching dashboard stats:", err);
+      });
+
+    
+    const scatterApi = "http://localhost:3000/sales";
+    const lineApi = "http://localhost:3000/visitors";
+    const pieApi = "http://localhost:3000/sold_products";
+    const barApi = "http://localhost:3000/top_products";
+
+    
+    fetch(scatterApi)
+      .then((res) => res.json())
+      .then((data) => {
+        new Chart(document.getElementById("scatterChart"), {
+          type: "scatter",
+          data: {
+            datasets: [
+              {
+                label: "Sales Data",
+                data: data, 
+                backgroundColor: "rgba(75,192,192,0.7)",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: {
+              xAxes: [{ scaleLabel: { display: true, labelString: "X Axis" } }],
+              yAxes: [{ scaleLabel: { display: true, labelString: "Y Axis" } }],
+            },
+          },
+        });
+      });
+
+    
+    fetch(lineApi)
+      .then((res) => res.json())
+      .then((data) => {
+        new Chart(document.getElementById("lineChart"), {
+          type: "line",
+          data: {
+            labels: data.labels,
+            datasets: [
+              {
+                label: "Visitors Over Time",
+                data: data.values,
+                borderColor: "rgba(54,162,235,1)",
+                fill: false,
+                tension: 0.1,
+              },
+            ],
+          },
+          options: { responsive: true },
+        });
+      });
+
+    
+    fetch(pieApi)
+      .then((res) => res.json())
+      .then((data) => {
+        new Chart(document.getElementById("pieChart"), {
+          type: "pie",
+          data: {
+            labels: data.labels,
+            datasets: [
+              {
+                data: data.values,
+                backgroundColor: [
+                  "rgba(255,99,132,0.7)",
+                  "rgba(54,162,235,0.7)",
+                  "rgba(255,206,86,0.7)",
+                  "rgba(75,192,192,0.7)",
+                  "rgba(153,102,255,0.7)",
+                ],
+              },
+            ],
+          },
+          options: { responsive: true },
+        });
+      });
+
+    
+    fetch(barApi)
+      .then((res) => res.json())
+      .then((data) => {
+        new Chart(document.getElementById("barChart"), {
+          type: "bar",
+          data: {
+            labels: data.labels,
+            datasets: [
+              {
+                label: "Top Products",
+                data: data.values,
+                backgroundColor: "rgba(153,102,255,0.7)",
+              },
+            ],
+          },
+          options: { responsive: true },
+        });
+      });
+  });
+</script>
+
+  </body>
+</html>
